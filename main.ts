@@ -6,11 +6,15 @@
 // entry. vendor/makefun-frontend.ts is used exactly as shipped in the kit — the
 // scorer requires dossier.json to be byte for byte what that library writes.
 //
+// The output directory itself is never removed: in the grader /output is a volume
+// mount, and removing a mount point fails. We only ensure the directory exists
+// and copy into it.
+//
 // Run it locally with:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+//   MAKEFUN_OUTPUT_DIR=/tmp/fix-test-stats node main.ts
 // Run it twice and the two dossier.json files must be byte-identical.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
@@ -18,8 +22,8 @@ import { buildDossier } from './vendor/makefun-frontend.ts';
 const repoRoot = fileURLToPath(new URL('.', import.meta.url));
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// Start from a clean output directory so a stale file can never leak into an entry.
-rmSync(outputDir, { recursive: true, force: true });
+// Ensure the output directory exists. Never delete it: in the grader it is a
+// mounted volume, and deleting a mount point throws EBUSY and fails the run.
 mkdirSync(outputDir, { recursive: true });
 
 const appSource = join(repoRoot, 'app');
